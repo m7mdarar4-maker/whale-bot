@@ -37,7 +37,7 @@ def forward_returns(bars, bench, signal_date, holds):
 
 
 def stock_signals(cfg):
-    s = cfg["stocks"]; ua = s["sec_user_agent"]; start = cfg["backtest"]["stocks_start"]
+    s = cfg["stocks"]; ua = wb.env_or(s["sec_user_agent"], "SEC_USER_AGENT"); start = cfg["backtest"]["stocks_start"]
     ciks = wb.ticker_ciks(ua); sigs = []
     for tk in s["tickers"]:
         tk = tk.upper(); cik = ciks.get(tk)
@@ -71,10 +71,15 @@ def crypto_signals(cfg):
         print(f"🔎 {wl['name']}: بجيب تاريخ المعاملات…")
         try:
             txs = wb.fetch_wallet_txs(addr, key, n=10000)
+            initiated = wb.fetch_initiated(addr, key, n=10000)
         except Exception as e:
             print("⚠️", e); continue
+        buys = wb.analyze_wallet_txs(addr, txs, set(m), initiated)
+        syms = sorted({t.get("tokenSymbol", "?") for t in txs})[:25]
+        print(f"   {len(txs)} تحويل توكن، {len(initiated)} معاملة من الحوت، {len(buys)} شراء لعملات MT5")
+        print("   عملات شافها:", ", ".join(syms))
         seen = set()
-        for b in wb.analyze_wallet_txs(addr, txs, set(m)):
+        for b in buys:
             info = m[b["symbol"]]; d = wb.utc_date(b["time"])
             bars = prices.daily(info["yahoo"], "2020-01-01")
             usd = wb.buy_usd(b, bars)

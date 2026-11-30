@@ -76,7 +76,23 @@ def fetch_wallet_txs(addr, key, n=100):
     return res if isinstance(res, list) else []
 
 
-def analyze_wallet_txs(wallet, txs, allowed):
+def fetch_initiated(addr, key, n=100):
+    """المعاملات اللي الحوت بعتها بنفسه {hash: ETH المدفوع} — لكشف الشراء بـ ETH."""
+    try:
+        r = requests.get("https://api.etherscan.io/v2/api", params={
+            "chainid": 1, "module": "account", "action": "txlist", "address": addr,
+            "page": 1, "offset": n, "sort": "desc", "apikey": key}, timeout=60)
+        res = r.json().get("result")
+        if not isinstance(res, list):
+            return {}
+        return {t["hash"]: int(t["value"]) / 1e18 for t in res
+                if t["from"].lower() == addr.lower() and t.get("isError") == "0"}
+    except Exception as e:
+        print("⚠️ txlist:", e)
+        return {}
+
+
+def analyze_wallet_txs(wallet, txs, allowed, initiated=None):
     """
     مشتريات مؤكدة: بنفس المعاملة الحوت دفع (دولار مستقر أو WETH) واستلم عملة من قائمة MT5.
     """
@@ -99,6 +115,10 @@ def analyze_wallet_txs(wallet, txs, allowed):
                 ps = p.get("tokenSymbol", "").upper()
                 if ps in pay_ok and ps != sym:
                     paid_with = (ps, int(p["value"]) / (10 ** int(p.get("tokenDecimal") or 0)))
+            if not paid_with and initiated is not None and h in initiated:
+                # الحوت هو اللي عمل المعاملة واستلم العملة ⇐ Swap مدفوع بـ ETH أو توكن تاني
+                eth = initiated[h]
+                paid_with = ("ETH", eth) if eth > 0 else ("SWAP", 0)
             if not paid_with:
                 continue  # مجرد تحويل، مش شراء
             buys.append({"hash": h, "symbol": sym, "contract": t["contractAddress"].lower(),
@@ -111,7 +131,7 @@ def buy_usd(b, bars):
     if ps in STABLES:
         return pamt
     i = prices.index_on_or_before(bars, utc_date(b["time"]))
-    if ps == "WETH":
+    if ps in ("WETH", "ETH"):
         eth = prices.daily("ETH-USD", "2020-01-01")
         j = prices.index_on_or_before(eth, utc_date(b["time"]))
         return pamt * eth[j]["close"] if j is not None else None
@@ -131,6 +151,7 @@ def check_crypto(cfg, state, track):
             continue
         try:
             txs = fetch_wallet_txs(addr, key)
+            initiated = fetch_initiated(addr, key)
         except Exception as e:
             print("⚠️ Etherscan:", e); continue
         first = addr not in seen
@@ -140,7 +161,7 @@ def check_crypto(cfg, state, track):
         if first:
             print(f"✓ أول تشغيل لـ {wl['name']} — حفظت السجل"); continue
 
-        for b in analyze_wallet_txs(addr, new, set(m)):
+        for b in analyze_wallet_txs(addr, new, set(m), initiated):
             info = m[b["symbol"]]
             bars = prices.daily(info["yahoo"], "2023-01-01")
             usd = buy_usd(b, bars)
@@ -155,7 +176,7 @@ def check_crypto(cfg, state, track):
                 f"🐋 <b>حوت كريبتو اشترى!</b>\n👤 {wl['name']}\n"
                 f"🪙 <b>{b['symbol']}</b> ⇐ على MT5: <code>{info['mt5']}</code>\n"
                 f"📦 {b['amount']:,.2f} | 💰 {fmt_usd(usd)}\n"
-                f"💸 دفع: {b['paid_with'][1]:,.2f} {b['paid_with'][0]}\n"
+                + (f"💸 دفع: {b['paid_with'][1]:,.4g} {b['paid_with'][0]}\n" if b['paid_with'][1] else "")+
                 f"🔗 https://etherscan.io/tx/{b['hash']}"
                 + brain.format_analysis(a))
         time.sleep(0.4)
@@ -241,7 +262,7 @@ def parse_form4(xml_text):
 
 
 def check_stocks(cfg, state, track):
-    s = cfg["stocks"]; ua = s["sec_user_agent"]
+    s = cfg["stocks"]; ua = env_or(s["sec_user_agent"], "SEC_USER_AGENT")
     seen = state.setdefault("sec_seen", {})
     recent = state.setdefault("recent_buys", {})   # لكشف شراء جماعي
     hold = cfg["backtest"]["stocks_hold_days"]
