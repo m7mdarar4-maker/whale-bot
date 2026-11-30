@@ -1,1 +1,8 @@
 kind,symbol,date,usd,who,hold_days,ret,alpha
+crypto,BTCUSD,2026-11-23,500424.40285712405,Abraxas Capital,1,-0.0136,0.0
+crypto,ETHUSD,2026-10-30,8964217.7734375,Abraxas Capital,1,0.0143,0.0007
+crypto,ETHUSD,2026-10-30,8964217.7734375,Abraxas Capital,7,-0.0021,0.0167
+crypto,ETHUSD,2026-10-30,8964217.7734375,Abraxas Capital,30,-0.2588,-0.0303
+crypto,BTCUSD,2026-10-07,27480936.533941142,Abraxas Capital,1,-0.0088,0.0
+crypto,BTCUSD,2026-10-07,27480936.533941142,Abraxas Capital,7,-0.0137,0.0
+crypto,BTCUSD,2026-10-07,27480936.533941142,Abraxas Capital,30,-0.0905,0.0
