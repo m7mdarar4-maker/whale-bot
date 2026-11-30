@@ -296,6 +296,8 @@ def check_stocks(cfg, state, track):
                 f4 = parse_form4(sec_get(form4_url(cik, acc, doc), ua).text)
             except Exception as e:
                 print("⚠️ Form 4:", e); continue
+            if f4["ticker"].upper().strip() != tk:
+                continue  # الشركة هي المستثمرة بشركة تانية، مش مدير بيشتري أسهم شركته
             buys = [t for t in f4["trades"] if t["code"] == "P"]
             total = sum(t["value"] for t in buys)
             if not buys or total < s.get("min_usd", 0):
