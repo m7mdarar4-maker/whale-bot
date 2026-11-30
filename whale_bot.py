@@ -13,7 +13,7 @@ from datetime import datetime, timezone, timedelta
 import xml.etree.ElementTree as ET
 import requests
 
-import brain, prices
+import brain, prices, flows
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONFIG_PATH = os.path.join(HERE, "config.json")
@@ -178,7 +178,7 @@ def check_crypto(cfg, state, track):
                 f"📦 {b['amount']:,.2f} | 💰 {fmt_usd(usd)}\n"
                 + (f"💸 دفع: {b['paid_with'][1]:,.4g} {b['paid_with'][0]}\n" if b['paid_with'][1] else "")+
                 f"🔗 https://etherscan.io/tx/{b['hash']}"
-                + brain.format_analysis(a))
+                + brain.format_analysis(a, info["mt5"]))
         time.sleep(0.4)
     return alerts
 
@@ -320,7 +320,7 @@ def check_stocks(cfg, state, track):
                 f"📦 {shares:,.0f} سهم × ${avg_px:,.2f} | 💰 {fmt_usd(total)}\n"
                 f"📅 الصفقة: {buys[0]['date']} | الإفصاح: {fd}\n"
                 f"🔗 {form4_url(cik, acc, doc)}"
-                + brain.format_analysis(a))
+                + brain.format_analysis(a, tk))
     return alerts
 
 
@@ -329,7 +329,10 @@ def run_once(cfg):
     state = load_json(STATE_PATH, {})
     track = brain.load_track()
     alerts = []
-    for name, fn in (("crypto", check_crypto), ("stocks", check_stocks)):
+    def check_flows(cfg, state, track):
+        return flows.check_flows(cfg, state, track, env_or, fmt_usd)
+
+    for name, fn in (("flows", check_flows), ("crypto", check_crypto), ("stocks", check_stocks)):
         if cfg.get(name, {}).get("enabled"):
             try:
                 alerts += fn(cfg, state, track)
@@ -346,6 +349,13 @@ def main():
     cfg = load_json(CONFIG_PATH, None) or sys.exit("❌ ما لقيت config.json")
     if "--test" in sys.argv:
         send_telegram(cfg, "✅ <b>Whale Bot شغّال!</b> 🐋🧠"); return
+    if "--demo" in sys.argv:   # رسالة تجريبية بشكل التنبيه الحقيقي
+        bars = prices.daily("ETH-USD", "2023-01-01")
+        a = brain.analyze({"kind": "crypto", "side": "BUY", "usd": None, "keys": []},
+                          bars, brain.load_track(), cfg["backtest"]["crypto_hold_days"])
+        send_telegram(cfg, "🧪 <b>تجربة — هيك رح يوصلك التنبيه</b>\n📡 <b>حركة حيتان عالبورصات!</b>\n"
+                      "🔼 الحيتان سحبت صافي <b>5,000 ETH</b> من البورصات (مثال)" + brain.format_analysis(a, "ETHUSD"))
+        return
     if "--once" in sys.argv:
         run_once(cfg); return
     print("🐋 البوت شغّال… (Ctrl+C للإيقاف)")
