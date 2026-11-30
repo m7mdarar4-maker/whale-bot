@@ -1,0 +1,92 @@
+{
+  "telegram_bot_token": "",
+  "telegram_chat_id": "",
+  "check_every_seconds": 300,
+  "crypto": {
+    "enabled": true,
+    "etherscan_api_key": "",
+    "min_usd": 50000,
+    "_note": "بس العملات بهالجدول بتوصل تنبيهاتها (لأنها موجودة على MT5). عدّل أسماء mt5 حسب الوسيط تبعك",
+    "mt5_symbols": {
+      "WBTC": {
+        "mt5": "BTCUSD",
+        "yahoo": "BTC-USD"
+      },
+      "cbBTC": {
+        "mt5": "BTCUSD",
+        "yahoo": "BTC-USD"
+      },
+      "WETH": {
+        "mt5": "ETHUSD",
+        "yahoo": "ETH-USD"
+      },
+      "LINK": {
+        "mt5": "LNKUSD",
+        "yahoo": "LINK-USD"
+      },
+      "UNI": {
+        "mt5": "UNIUSD",
+        "yahoo": "UNI7083-USD"
+      },
+      "AAVE": {
+        "mt5": "AAVEUSD",
+        "yahoo": "AAVE-USD"
+      },
+      "SHIB": {
+        "mt5": "SHBUSD",
+        "yahoo": "SHIB-USD"
+      },
+      "PEPE": {
+        "mt5": "PEPEUSD",
+        "yahoo": "PEPE24478-USD"
+      }
+    },
+    "wallets": [
+      {
+        "name": "World Liberty Financial (ترمب) - Treasury",
+        "address": "0x284cF133aa570F29DA0961BE897dbBb2a37962f8"
+      },
+      {
+        "name": "Justin Sun",
+        "address": "0x3DdfA8eC3052539b6C9549F12cEA2C295cfF5296"
+      },
+      {
+        "name": "Justin Sun 2",
+        "address": "0x621Fe33CCF74038dB90B18365cb450d677D4b3D8"
+      }
+    ]
+  },
+  "stocks": {
+    "enabled": true,
+    "sec_user_agent": "WhaleBot m7mdarar4-maker@users.noreply.github.com",
+    "min_usd": 100000,
+    "_note": "حط بس الأسهم الموجودة كـ CFD عند وسيط MT5 تبعك",
+    "tickers": [
+      "NVDA",
+      "TSLA",
+      "AAPL",
+      "MSFT",
+      "AMZN",
+      "META",
+      "GOOGL",
+      "PLTR",
+      "AMD",
+      "DJT"
+    ]
+  },
+  "backtest": {
+    "stocks_start": "2021-01-01",
+    "stocks_hold_days": [
+      5,
+      20,
+      60
+    ],
+    "crypto_hold_days": [
+      1,
+      7,
+      30
+    ],
+    "benchmark_stock": "SPY",
+    "benchmark_crypto": "BTC-USD"
+  }
+}
