@@ -139,18 +139,24 @@ def report(track):
 
 def main():
     cfg = wb.load_json(os.path.join(HERE, "config.json"), None) or sys.exit("❌ config.json")
-    sigs = []
-    if cfg["stocks"].get("enabled"):
-        sigs += stock_signals(cfg)
-    if cfg["crypto"].get("enabled"):
-        sigs += crypto_signals(cfg)
+    sigs, notes = [], []
+    for name, fn in (("stocks", stock_signals), ("crypto", crypto_signals)):
+        if not cfg[name].get("enabled"):
+            continue
+        try:
+            got = fn(cfg)
+            sigs += got
+            notes.append(f"{'🏦 أسهم' if name == 'stocks' else '🐋 كريبتو'}: {len(got)} إشارة")
+        except Exception as e:
+            print(f"⚠️ {name} فشل:", repr(e))
+            notes.append(f"⚠️ {'الأسهم' if name == 'stocks' else 'الكريبتو'} فشل: {str(e)[:80]}")
     print(f"✓ {len(sigs)} إشارة شراء تاريخية")
     rows, track = run(cfg, sigs)
     wb.save_json(os.path.join(HERE, "track_record.json"), track)
     with open(os.path.join(HERE, "backtest_results.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["kind", "symbol", "date", "usd", "who", "hold_days", "ret", "alpha"])
         w.writeheader(); w.writerows(rows)
-    msg = report(track)
+    msg = report(track) + "\n\n" + "\n".join(notes)
     print(msg)
     if "--no-telegram" not in sys.argv:
         wb.send_telegram(cfg, msg)

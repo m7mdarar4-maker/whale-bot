@@ -166,16 +166,34 @@ def check_crypto(cfg, state, track):
 _CIK = None
 
 
-def sec_get(url, ua):
-    time.sleep(0.12)  # حد SEC: 10 طلبات/ثانية
-    return requests.get(url, headers={"User-Agent": ua}, timeout=30)
+def sec_get(url, ua, tries=3):
+    """SEC بتطلب User-Agent فيه اسم + إيميل، وحد 10 طلبات/ثانية."""
+    host = url.split("/")[2]
+    for i in range(tries):
+        time.sleep(0.15 + i)
+        r = requests.get(url, headers={"User-Agent": ua, "Accept-Encoding": "gzip, deflate",
+                                       "Host": host}, timeout=30)
+        if r.status_code == 200:
+            return r
+        print(f"⚠️ SEC {r.status_code} ← {url[:70]}")
+    r.raise_for_status()
+    return r
 
 
 def ticker_ciks(ua):
     global _CIK
     if _CIK is None:
-        d = sec_get("https://www.sec.gov/files/company_tickers.json", ua).json()
-        _CIK = {v["ticker"].upper(): str(v["cik_str"]).zfill(10) for v in d.values()}
+        try:
+            d = sec_get("https://www.sec.gov/files/company_tickers.json", ua).json()
+            _CIK = {v["ticker"].upper(): str(v["cik_str"]).zfill(10) for v in d.values()}
+        except Exception as e:
+            print("⚠️ company_tickers.json فشل، بجرّب المصدر الاحتياطي:", e)
+            txt = sec_get("https://www.sec.gov/include/ticker.txt", ua).text
+            _CIK = {}
+            for line in txt.splitlines():
+                parts = line.split()
+                if len(parts) == 2 and parts[1].isdigit():
+                    _CIK[parts[0].upper()] = parts[1].zfill(10)
     return _CIK
 
 
